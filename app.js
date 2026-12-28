@@ -10,6 +10,7 @@ const App = {
   init() {
     this._bindTabs();
     this._bindActions();
+    this._bindLiveHints();
     this._showPlaceholder();
   },
 
@@ -44,30 +45,82 @@ const App = {
     });
   },
 
+  // --- Live hints on the Metrics tab (strength ratios + VO2 band) ---
+
+  _bindLiveHints() {
+    const update = () => {
+      const wt  = parseFloat(document.getElementById('weight').value);
+      const sq  = parseFloat(document.getElementById('squat1RM').value);
+      const bp  = parseFloat(document.getElementById('bench1RM').value);
+      const dl  = parseFloat(document.getElementById('deadlift1RM').value);
+      const vo2 = parseFloat(document.getElementById('vo2max').value);
+
+      const hint = (id, lift) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!wt || !lift) { el.textContent = ''; return; }
+        const r = lift / wt;
+        const label = r < 0.75 ? 'Below average'
+                   : r < 1.25 ? 'Intermediate'
+                   : r < 1.75 ? 'Advanced'
+                              : 'Elite';
+        el.textContent = `${r.toFixed(2)}× BW — ${label}`;
+      };
+
+      hint('squat-ratio', sq);
+      hint('bench-ratio', bp);
+      hint('dl-ratio',    dl);
+
+      const vo2El = document.getElementById('vo2-level');
+      if (vo2El) {
+        if (!vo2) { vo2El.textContent = ''; }
+        else {
+          vo2El.textContent =
+            vo2 < 30 ? 'Poor' :
+            vo2 < 38 ? 'Below average' :
+            vo2 < 45 ? 'Average' :
+            vo2 < 54 ? 'Good' : 'Excellent';
+        }
+      }
+    };
+
+    ['weight', 'squat1RM', 'bench1RM', 'deadlift1RM', 'vo2max'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', update);
+    });
+  },
+
   // --- Client CRUD ---
 
   newClient() {
-    // TODO: confirm, reset form, clear report
+    if (!confirm('Start a new client? Any unsaved changes will be lost.')) return;
     this.currentClient = null;
+    Client.toForm(Client.createEmpty());
     this._showPlaceholder();
     this._setClientName('New Client');
     this.switchTab('profile');
   },
 
   saveClient() {
-    // TODO: Client.fromForm() → validate → Storage.saveClient()
-    this._toast('Save not yet implemented', 'info');
+    const client = Client.fromForm();
+    const errors = Client.validate(client);
+    if (errors.length) { this._toast(errors.join('. '), 'error'); return; }
+
+    // Preserve id and createdAt across edits
+    if (this.currentClient) {
+      client.id        = this.currentClient.id;
+      client.createdAt = this.currentClient.createdAt;
+    }
+
+    const id = Storage.saveClient(client);
+    this.currentClient = { ...client, id };
+    this._setClientName(client.profile.fullName);
+    this._toast('Client saved', 'success');
   },
 
+  // Full orchestration wires up in a later step. For now just the stub.
   generateReport() {
-    // TODO: fromForm → validate → classify → diagnose → plan → render
-    // Orchestration sequence:
-    //   const client         = Client.fromForm();
-    //   const classification = Classification.classify(client);
-    //   const diagnostics    = Diagnostics.process(client);
-    //   const plan           = Planning.generate(client, classification);
-    //   const reportData     = Report.generate(client, classification, diagnostics, plan);
-    //   Report.render(reportData, 'report-output');
+    // TODO: Client.fromForm → Classification → Diagnostics → Planning → Report
     this._toast('Report generation not yet implemented', 'info');
     this.switchTab('report');
   },
@@ -75,12 +128,54 @@ const App = {
   // --- Load modal ---
 
   openLoadModal() {
-    // TODO: list saved clients from Storage.listClients()
+    const clients = Storage.listClients()
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    const list = document.getElementById('client-list-modal');
+
+    if (!clients.length) {
+      list.innerHTML = '<p class="modal-empty">No saved clients yet.</p>';
+    } else {
+      list.innerHTML = clients.map(c => `
+        <div class="modal-client-row" data-id="${c.id}">
+          <span class="mc-name">${this._esc(c.name)}</span>
+          <span class="mc-date">${new Date(c.updatedAt).toLocaleDateString()}</span>
+          <button class="btn-sm btn-load-c" data-id="${c.id}">Load</button>
+          <button class="btn-sm btn-del-c"  data-id="${c.id}">Delete</button>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.btn-load-c').forEach(btn =>
+        btn.addEventListener('click', () => {
+          this._loadClient(btn.dataset.id);
+          this.closeModal();
+        })
+      );
+      list.querySelectorAll('.btn-del-c').forEach(btn =>
+        btn.addEventListener('click', () => {
+          if (confirm('Delete this client? This cannot be undone.')) {
+            Storage.deleteClient(btn.dataset.id);
+            btn.closest('.modal-client-row').remove();
+          }
+        })
+      );
+    }
+
     document.getElementById('load-modal').classList.add('open');
   },
 
   closeModal() {
     document.getElementById('load-modal').classList.remove('open');
+  },
+
+  _loadClient(id) {
+    const client = Storage.loadClient(id);
+    if (!client) { this._toast('Could not load client', 'error'); return; }
+    this.currentClient = client;
+    Client.toForm(client);
+    this._setClientName(client.profile.fullName);
+    this._showPlaceholder();
+    this.switchTab('profile');
+    this._toast('Client loaded', 'success');
   },
 
   // --- UI helpers ---
@@ -106,6 +201,11 @@ const App = {
     el.className = 'toast show ' + type;
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), 2800);
+  },
+
+  _esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 };
 
