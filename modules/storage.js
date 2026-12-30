@@ -2,6 +2,10 @@
  * storage.js
  * Thin localStorage wrapper. All persistence goes through here so the
  * backend can be swapped without touching anything else.
+ *
+ * Keys:
+ *   pis_clients          — array of { id, name, updatedAt } (the index)
+ *   pis_client_<id>      — a single full client record
  */
 
 const Storage = {
@@ -34,26 +38,51 @@ const Storage = {
 
   // --- Client-specific helpers ---
 
+  // Persist a client record. Assigns an id if missing and updates the index.
+  // Returns the final id.
   saveClient(client) {
-    // TODO: assign id, update timestamps, maintain index
-    return client.id;
+    const id = client.id || this._generateId();
+    client.id        = id;
+    client.updatedAt = new Date().toISOString();
+    if (!client.createdAt) client.createdAt = client.updatedAt;
+
+    const summary = {
+      id,
+      name:      client.profile.fullName || 'Unnamed',
+      updatedAt: client.updatedAt
+    };
+
+    const clients = this.listClients();
+    const idx = clients.findIndex(c => c.id === id);
+    if (idx >= 0) clients[idx] = summary;
+    else          clients.push(summary);
+
+    this.save('clients', clients);
+    this.save('client_' + id, client);
+    return id;
   },
 
   loadClient(id) {
-    // TODO: load from pis_client_<id>
-    return null;
+    return this.load('client_' + id);
   },
 
   listClients() {
-    // TODO: load client index array
-    return [];
+    return this.load('clients') || [];
   },
 
   deleteClient(id) {
-    // TODO: remove from index and delete record
+    const remaining = this.listClients().filter(c => c.id !== id);
+    this.save('clients', remaining);
+    this.remove('client_' + id);
   },
 
   clearAll() {
-    // TODO: remove all pis_ keys
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(this.PREFIX))
+      .forEach(k => localStorage.removeItem(k));
+  },
+
+  _generateId() {
+    return 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
   }
 };
