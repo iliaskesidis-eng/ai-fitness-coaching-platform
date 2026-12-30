@@ -34,15 +34,78 @@ const App = {
   // --- Header action bindings ---
 
   _bindActions() {
-    document.getElementById('btn-new').addEventListener('click',      () => this.newClient());
-    document.getElementById('btn-load').addEventListener('click',     () => this.openLoadModal());
-    document.getElementById('btn-save').addEventListener('click',     () => this.saveClient());
-    document.getElementById('btn-generate').addEventListener('click', () => this.generateReport());
-    document.getElementById('btn-export-pdf').addEventListener('click', () => Report.exportPDF());
-    document.getElementById('modal-close').addEventListener('click',  () => this.closeModal());
+    document.getElementById('btn-sample').addEventListener('click',    () => this.loadSample());
+    document.getElementById('btn-new').addEventListener('click',       () => this.newClient());
+    document.getElementById('btn-load').addEventListener('click',      () => this.openLoadModal());
+    document.getElementById('btn-save').addEventListener('click',      () => this.saveClient());
+    document.getElementById('btn-generate').addEventListener('click',  () => this.generateReport());
+    document.getElementById('btn-export-pdf').addEventListener('click',() => Report.exportPDF());
+    document.getElementById('modal-close').addEventListener('click',   () => this.closeModal());
     document.getElementById('load-modal').addEventListener('click', e => {
       if (e.target === e.currentTarget) this.closeModal();
     });
+  },
+
+  // Fill the form with a realistic demo client. Shows off the full flow
+  // (athlete pathway, diagnostic flags, cascaded priorities) in one tap.
+  loadSample() {
+    const sample = Client.createEmpty();
+
+    sample.profile = {
+      fullName:      'Pat Lewis',
+      age:           '29',
+      sex:           'Female',
+      height:        '170',
+      weight:        '68',
+      bodyFat:       '22',
+      restingHR:     '58',
+      trainingAge:   '4',
+      clientType:    'athlete_sport',
+      occupation:    'Netball — goal shoot, state league',
+      goals:         'Return to competitive netball after left ACL reconstruction (hamstring graft, 8 months post-op). Full match participation by week 10, with symmetrical lower-body power output. Secondary goal: squat 1.5× BW and complete pre-season conditioning block symptom-free.',
+      injuryHistory: 'Left ACL reconstruction 8 months ago (hamstring graft) — cleared for progressive gym training. Previous right ankle sprain (grade II) 2024. No current pain.'
+    };
+
+    sample.metrics = {
+      squat1RM:    '90',
+      bench1RM:    '45',
+      deadlift1RM: '115',
+      vo2max:      '46',
+      mileTime:    '7:45'
+    };
+
+    sample.movement = {
+      mobilityRestrictions: 'Limited left ankle dorsiflexion (~5° less than right in weight-bearing lunge). Mildly restricted left hip IR in prone test.',
+      stabilityDeficits:    'Single-leg stance L 12 s vs R 30 s. Mild Trendelenburg on single-leg squat eccentric phase on left.',
+      coordinationLiteracy: 'Competent lifter — clean technique across main lifts. Reduced confidence on reactive cutting on left.',
+      painWithMovement:     'None currently',
+      balanceNotes:         'Single-leg balance deficit on left post-op. Proprioceptive confidence returning but asymmetrical.'
+    };
+
+    sample.diagnostics = {
+      forceDecks: {
+        cmjHeight: '34.2', peakPower: '3850', asymmetry: '17.2',
+        brakingRFD: '4200', brakingImpulse: '162'
+      },
+      nordBord:   { leftForce: '280', rightForce: '345', imbalance: '' },
+      forceFrame: {
+        hipAdduction: '190', hipAbduction: '260',
+        shoulderIR: '180', shoulderER: '98', asymmetry: '9'
+      },
+      smartSpeed: { tenMeter: '1.86', twentyMeter: '3.12', cod: '2.48 s (505 test)' },
+      dynaMo:     { romNotes: '', strengthNotes: '' },
+      vbt:        {
+        meanVelocity: '0.82', velocityLoss: '28',
+        fvNotes: 'F-V profile skewed to force end — speed-strength work indicated in Phase 2.'
+      }
+    };
+
+    this.currentClient = null;
+    Client.toForm(sample);
+    this._showPlaceholder();
+    this._setClientName(sample.profile.fullName + ' (sample)');
+    this.switchTab('profile');
+    this._toast('Sample client loaded. Tap Generate Report to see the output.', 'success');
   },
 
   // --- Live hints on the Metrics tab (strength ratios + VO2 band) ---
