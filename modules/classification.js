@@ -353,10 +353,14 @@ const Classification = {
   // Internal helpers
   // -----------------------------------------------------------------------
 
-  // True if client reports active pain with movement
+  // True if client reports active pain with movement.
+  // Accepts any text that starts with "none", "no pain", "nil", "n/a"
+  // (or is blank / "0") as a pain-free entry.
   _hasPain(client) {
     const p = (client.movement.painWithMovement || '').toLowerCase().trim();
-    return p.length > 2 && !/^(none|no|n\/a|0|no pain)$/.test(p);
+    if (!p || p === '0') return false;
+    if (/^(none|no|n\/a|nil)\b/.test(p)) return false;
+    return p.length > 2;
   },
 
   _buildRationale(client, pathway, phase, limiters) {

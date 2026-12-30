@@ -118,77 +118,21 @@ const App = {
     this._toast('Client saved', 'success');
   },
 
-  // Step 3: wired to Classification. Diagnostics/Planning/Report fill in later.
+  // Step 4: full orchestration. Classification done; Diagnostics and Planning
+  // return their scaffold objects, which Report handles gracefully.
   generateReport() {
     const client = Client.fromForm();
     const errors = Client.validate(client);
     if (errors.length) { this._toast(errors.join('. '), 'error'); return; }
 
-    const cls = Classification.classify(client);
-    this._renderClassificationPreview(client, cls);
+    const classification = Classification.classify(client);
+    const diagnostics    = Diagnostics.process(client);
+    const plan           = Planning.generate(client, classification);
+    const reportData     = Report.generate(client, classification, diagnostics, plan);
+
+    Report.render(reportData, 'report-output');
     this.switchTab('report');
-    this._toast(`Classified: ${cls.pathway}`, 'success');
-  },
-
-  // Minimal classification-only preview. Replaced by Report.render() in Step 4.
-  _renderClassificationPreview(client, cls) {
-    const priorityLabel = p =>
-      p === 0 ? 'CRITICAL' : p === 1 ? 'HIGH' : p === 2 ? 'MODERATE' : 'LOW';
-    const priorityClass = p =>
-      p === 0 ? 'crit' : p === 1 ? 'high' : p === 2 ? 'med' : 'low';
-
-    const limitersHTML = cls.limiters.length
-      ? cls.limiters.map((l, i) => `
-          <div class="limiter pri-${priorityClass(l.priority)}">
-            <div class="limiter-head">
-              <span class="limiter-rank">${i + 1}</span>
-              <span class="limiter-cat">${this._esc(l.category)}</span>
-              <span class="pri-badge">${priorityLabel(l.priority)}</span>
-            </div>
-            <p class="limiter-finding">${this._esc(l.finding)}</p>
-            <p class="limiter-action"><strong>Action:</strong> ${this._esc(l.recommendation)}</p>
-          </div>`).join('')
-      : '<p>No significant limiters identified from available data.</p>';
-
-    document.getElementById('report-output').innerHTML = `
-      <div class="report-doc">
-        <div class="report-header">
-          <div>
-            <div class="report-brand">Classification Preview</div>
-            <div class="report-client-name">${this._esc(client.profile.fullName)}</div>
-          </div>
-          <div class="report-info">
-            <div class="report-date">${new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}</div>
-          </div>
-        </div>
-        <div class="rs">
-          <div class="rs-num">01</div>
-          <div class="rs-inner">
-            <h3 class="rs-title">Pathway Classification</h3>
-            <div class="rs-body">
-              <div class="pathway-tags">
-                <span class="tag tag-pathway">${this._esc(cls.pathway)}</span>
-                <span class="tag tag-phase">${this._esc(cls.phase)}</span>
-              </div>
-              <p class="rationale">${this._esc(cls.rationale)}</p>
-              <div class="ci-grid">
-                <div class="ci-item"><span class="ci-label">Strength Level</span><span class="ci-value">${Classification.strengthLabel(cls.strengthLevel)}</span></div>
-                <div class="ci-item"><span class="ci-label">Conditioning</span><span class="ci-value">${Classification.conditioningLabel(cls.conditioningLevel)}</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="rs">
-          <div class="rs-num">02</div>
-          <div class="rs-inner">
-            <h3 class="rs-title">Primary Limiters</h3>
-            <div class="rs-body">${limitersHTML}</div>
-          </div>
-        </div>
-        <div class="report-footer">
-          <p>Classification preview — full report rendering arrives in the next step.</p>
-        </div>
-      </div>`;
+    this._toast(`Report generated: ${classification.pathway}`, 'success');
   },
 
   // --- Load modal ---

@@ -338,6 +338,157 @@ textarea { resize: vertical; }
 .limiter-action  { font-size: .87rem; color: var(--text-soft); margin: 0; }
 
 /* ============================================================
+   Report — diagnostic summary, movement, priorities, plan,
+   targets, injury
+   ============================================================ */
+
+/* Diagnostic flags */
+.info-box {
+  background: var(--slate-100);
+  border-left: 4px solid var(--slate-400);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: .875rem 1rem;
+}
+.info-box p { margin: 0; font-size: .88rem; color: var(--text-soft); }
+
+.diag-flags-block { margin-bottom: 1rem; }
+.diag-flags-block h4,
+.diag-recs h4 {
+  font-size: .8rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-soft); margin: 0 0 .5rem 0;
+}
+.diag-flag {
+  display: flex; align-items: flex-start; gap: .625rem;
+  padding: .5rem .75rem; margin-bottom: .4rem;
+  border-radius: var(--radius); font-size: .87rem;
+}
+.diag-flag.sev-high   { background: var(--red-soft);    border-left: 3px solid var(--red); }
+.diag-flag.sev-medium { background: var(--amber-soft);  border-left: 3px solid var(--amber); }
+.diag-flag.sev-low    { background: var(--green-soft);  border-left: 3px solid var(--green); }
+.flag-device { font-weight: 700; min-width: 95px; flex-shrink: 0; }
+.flag-text   { flex: 1; }
+.diag-findings p { margin-bottom: .6rem; font-size: .87rem; }
+.diag-recs { margin-top: 1rem; }
+.diag-recs ul { font-size: .87rem; }
+
+/* Movement rows */
+.mv-row {
+  padding: .625rem .875rem; margin-bottom: .5rem;
+  border-radius: var(--radius);
+  background: var(--slate-100); font-size: .88rem;
+}
+.mv-row strong { color: var(--navy); margin-right: .25rem; }
+.mv-row.mv-pain {
+  background: var(--red-soft);
+  border-left: 3px solid var(--red);
+}
+
+/* Programming priorities */
+.prio-item {
+  display: flex; align-items: flex-start; gap: .875rem;
+  padding: .75rem 1rem; margin-bottom: .5rem;
+  border-radius: var(--radius);
+  font-size: .88rem; line-height: 1.5;
+}
+.prio-item.p-crit { background: var(--red-soft);   border-left: 4px solid var(--red); }
+.prio-item.p-high { background: var(--amber-soft); border-left: 4px solid var(--amber); }
+.prio-item.p-med  { background: var(--blue-soft);  border-left: 4px solid var(--blue); }
+.prio-item.p-low  { background: var(--green-soft); border-left: 4px solid var(--green); }
+.prio-rank {
+  width: 24px; height: 24px; min-width: 24px;
+  background: var(--navy); color: var(--white);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .7rem; font-weight: 800;
+}
+.prio-text { flex: 1; }
+
+/* 2-phase plan */
+.plan-phase {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+.pp-name {
+  background: var(--navy); color: var(--white);
+  padding: .75rem 1.25rem;
+  font-size: .95rem; font-weight: 700;
+}
+.pp-grid { background: var(--white); }
+.pp-row {
+  display: grid; grid-template-columns: 180px 1fr;
+  gap: 1rem; padding: .7rem 1.25rem;
+  border-bottom: 1px solid var(--slate-200);
+  align-items: start; font-size: .88rem;
+}
+.pp-row:last-child { border-bottom: none; }
+.pp-label {
+  font-size: .72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-soft); padding-top: .1rem;
+}
+.pp-val  { color: var(--text); line-height: 1.6; }
+.pp-list { margin: 0; padding-left: 1.2rem; }
+.pp-list li { margin-bottom: .3rem; }
+.pp-caution { background: var(--amber-soft); }
+.pp-caution .pp-label { color: var(--amber); }
+
+.plan-extra {
+  background: var(--slate-100);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .875rem 1.25rem;
+  margin-bottom: .75rem;
+  font-size: .88rem;
+}
+.plan-extra h4 {
+  font-size: .78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-soft); margin: 0 0 .5rem 0;
+}
+.plan-constraints { border-left: 4px solid var(--amber); }
+
+/* Targets / KPIs */
+.tgt-block {
+  background: var(--slate-100);
+  border-radius: var(--radius);
+  padding: .875rem 1.25rem;
+  margin-bottom: .75rem;
+  font-size: .88rem;
+}
+.tgt-block h4 {
+  font-size: .78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-soft); margin: 0 0 .5rem 0;
+}
+
+/* Injury summary */
+.inj-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1rem; margin-bottom: .75rem;
+}
+.inj-item {
+  background: var(--slate-100);
+  border-radius: var(--radius);
+  padding: .75rem 1rem;
+  font-size: .87rem;
+}
+.inj-item p { margin-top: .35rem; }
+.inj-note {
+  font-size: .82rem; color: var(--text-soft);
+  background: var(--amber-soft);
+  border-radius: var(--radius);
+  padding: .5rem .875rem; margin: 0;
+}
+
+@media (max-width: 640px) {
+  .pp-row  { grid-template-columns: 1fr; }
+  .inj-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
    Modal
    ============================================================ */
 
